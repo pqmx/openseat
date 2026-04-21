@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Animated,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { useAnthemPlayer } from '../hooks/use-anthem-player';
 import type { Anthem } from '../constants/data';
@@ -72,6 +73,13 @@ function fmtMSS(sec: number): string {
 function FilledCard({ anthem, editable, onChangeSong }: { anthem: Anthem; editable: boolean; onChangeSong?: () => void }) {
   const { isPlaying, isBuffering, elapsed, progress, toggle } = useAnthemPlayer(anthem.previewUrl);
 
+  const openSpotify = () => {
+    const deepLink = `spotify:track:${anthem.trackId}`;
+    Linking.canOpenURL(deepLink).then((supported) => {
+      Linking.openURL(supported ? deepLink : anthem.spotifyUrl);
+    });
+  };
+
   return (
     <View>
       <View style={s.card}>
@@ -96,29 +104,31 @@ function FilledCard({ anthem, editable, onChangeSong }: { anthem: Anthem; editab
               <Text style={s.progressMax}>0:30</Text>
             </View>
           ) : (
-            <View style={s.metaRow}>
+            <TouchableOpacity style={s.metaRow} onPress={openSpotify} activeOpacity={0.7} accessibilityLabel="Open in Spotify" accessibilityRole="link">
               <Text style={s.spotifyGlyph}>♫</Text>
               <Text style={s.metaDot}>·</Text>
-              <Text style={s.previewLabel}>0:30 preview</Text>
-            </View>
+              <Text style={s.previewLabel}>open in spotify</Text>
+            </TouchableOpacity>
           )}
         </View>
 
-        <TouchableOpacity
-          style={[s.playBtn, isPlaying && s.playBtnActive]}
-          onPress={toggle}
-          activeOpacity={0.8}
-          accessibilityLabel={isPlaying ? 'Pause anthem preview' : 'Play anthem preview'}
-          accessibilityRole="button"
-        >
-          {isBuffering ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : isPlaying ? (
-            <EQBars playing={true} />
-          ) : (
-            <Text style={s.playIcon}>▶</Text>
-          )}
-        </TouchableOpacity>
+        {anthem.previewUrl ? (
+          <TouchableOpacity
+            style={[s.playBtn, isPlaying && s.playBtnActive]}
+            onPress={toggle}
+            activeOpacity={0.8}
+            accessibilityLabel={isPlaying ? 'Pause anthem preview' : 'Play anthem preview'}
+            accessibilityRole="button"
+          >
+            {isBuffering ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : isPlaying ? (
+              <EQBars playing={true} />
+            ) : (
+              <Text style={s.playIcon}>▶</Text>
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {editable && (
@@ -139,7 +149,7 @@ function EmptyCard({ onPress }: { onPress?: () => void }) {
       </View>
       <View style={s.emptyText}>
         <Text style={s.emptyTitle}>add your anthem</Text>
-        <Text style={s.emptySub}>tap to search Spotify</Text>
+        <Text style={s.emptySub}>tap to add a song</Text>
       </View>
     </TouchableOpacity>
   );
@@ -185,7 +195,7 @@ const s = StyleSheet.create({
   artist: { fontSize: 11, color: '#5F5E5A', marginTop: 1 },
 
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  spotifyGlyph: { fontSize: 10, color: '#1DB954' },
+  spotifyGlyph: { fontSize: 10, color: '#c0502b' },
   metaDot: { fontSize: 10, color: '#B4B2A9' },
   previewLabel: { fontSize: 10, color: '#888780' },
 
@@ -198,7 +208,7 @@ const s = StyleSheet.create({
     borderRadius: 2,
     overflow: 'hidden',
   },
-  progressFill: { height: '100%', backgroundColor: '#1DB954', borderRadius: 2 },
+  progressFill: { height: '100%', backgroundColor: '#c0502b', borderRadius: 2 },
   progressMax: { fontSize: 10, color: '#888780', width: 26, textAlign: 'right' },
 
   playBtn: {
@@ -209,7 +219,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playBtnActive: { backgroundColor: '#1DB954' },
+  playBtnActive: { backgroundColor: '#c0502b' },
   playIcon: { fontSize: 11, color: '#FFFFFF' },
 
   changeLink: { alignItems: 'center', marginTop: 8 },
@@ -222,19 +232,19 @@ const s = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 0.8,
     borderStyle: 'dashed',
-    borderColor: 'rgba(29,185,84,0.35)',
-    backgroundColor: '#F6FCF8',
+    borderColor: 'rgba(192,80,43,0.35)',
+    backgroundColor: '#FEF3EF',
     padding: 14,
   },
   emptyIcon: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#E6F7EC',
+    backgroundColor: '#FDEEE8',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyIconText: { fontSize: 16, color: '#1DB954' },
+  emptyIconText: { fontSize: 16, color: '#c0502b' },
   emptyText: { flex: 1 },
   emptyTitle: { fontSize: 12, fontWeight: '500', color: '#2C2C2A' },
   emptySub: { fontSize: 10, color: '#888780', marginTop: 2 },
