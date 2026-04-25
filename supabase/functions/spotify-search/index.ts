@@ -38,8 +38,17 @@ serve(async (req) => {
   }
 
   try {
-    const url = new URL(req.url);
-    const query = url.searchParams.get('q');
+    // Support both JSON body (from supabase.functions.invoke) and query params
+    let query: string | null = null;
+    const contentType = req.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      const body = await req.json();
+      query = body?.q ?? null;
+    }
+    if (!query) {
+      const url = new URL(req.url);
+      query = url.searchParams.get('q');
+    }
     if (!query) {
       return new Response(JSON.stringify({ error: 'Missing query' }), {
         status: 400,

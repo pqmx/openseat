@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import AvatarCircle from '../components/AvatarCircle';
 import PillTag from '../components/PillTag';
-import AnthemCard from '../components/AnthemCard';
+import ProfileAnthemAvatar from '../components/ProfileAnthemAvatar';
 import { useSessionContext } from '../hooks/use-session-context';
 
 export default function Profile() {
@@ -24,7 +24,10 @@ export default function Profile() {
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
           <Text style={styles.back}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.label}>profile</Text>
+        <View style={styles.topCenter}>
+          <Text style={styles.label}>profile</Text>
+          <Text style={styles.visibilityNote}>what others see</Text>
+        </View>
         <TouchableOpacity onPress={() => router.push('/(tabs)/you')} activeOpacity={0.8}>
           <Text style={styles.edit}>edit</Text>
         </TouchableOpacity>
@@ -34,10 +37,19 @@ export default function Profile() {
 
         {/* Header */}
         <View style={styles.header}>
-          <AvatarCircle initials={currentUser.initials} color={currentUser.color} size="xl" imageUrl={currentUser.avatarUrl} />
+          {currentUser.anthem ? (
+            <ProfileAnthemAvatar
+              anthem={currentUser.anthem}
+              initials={currentUser.initials}
+              color={currentUser.color}
+              imageUrl={currentUser.avatarUrl}
+            />
+          ) : (
+            <AvatarCircle initials={currentUser.initials} color={currentUser.color} size="xl" imageUrl={currentUser.avatarUrl} />
+          )}
           <Text style={styles.name}>{currentUser.name}</Text>
           <Text style={styles.meta}>
-            {currentUser.year}{currentUser.year ? ' year' : ''}{currentUser.major ? ` · ${currentUser.major}` : ''}
+            {currentUser.year}{currentUser.major ? ` · ${currentUser.major}` : ''}
           </Text>
           {currentUser.vibe ? (
             <View style={styles.vibePill}>
@@ -57,13 +69,15 @@ export default function Profile() {
           </>
         )}
 
-        {/* Anthem */}
-        {currentUser.anthem ? (
+        {/* Music */}
+        {currentUser.music.length > 0 && (
           <>
-            <Text style={styles.sectionLabel}>anthem</Text>
-            <AnthemCard anthem={currentUser.anthem} editable={false} />
+            <Text style={styles.sectionLabel}>music</Text>
+            <View style={styles.tagRow}>
+              {currentUser.music.map((m) => <PillTag key={m} label={m} variant="music" />)}
+            </View>
           </>
-        ) : null}
+        )}
 
         {/* Fun fact */}
         {currentUser.funFact ? (
@@ -102,7 +116,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FBFAF5' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
   back: { fontSize: 20, color: '#1A1916', width: 22 },
+  topCenter: { alignItems: 'center', gap: 1 },
   label: { fontSize: 11, color: '#5F5E5A' },
+  visibilityNote: { fontSize: 10, color: '#1D9E75', fontWeight: '500', letterSpacing: 0.4 },
   edit: { fontSize: 13, color: '#185FA5', fontWeight: '500' },
   body: { flex: 1 },
   bodyContent: { paddingHorizontal: 20, paddingBottom: 40 },

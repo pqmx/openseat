@@ -12,7 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import AvatarCircle from '../../components/AvatarCircle';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { Feather } from '@expo/vector-icons';
+import ProfileAnthemAvatar from '../../components/ProfileAnthemAvatar';
 import AnthemCard from '../../components/AnthemCard';
 import AnthemLinkModal from '../../components/AnthemLinkModal';
 import { useSessionContext } from '../../hooks/use-session-context';
@@ -33,7 +35,7 @@ function capitalizeName(n: string) {
 }
 
 export default function You() {
-  const { currentUser, updateMyProfile, updateAvatar } = useSessionContext();
+  const { currentUser, updateMyProfile, updateAvatar, refreshSessions } = useSessionContext();
   const { signOut } = useAuthContext();
   const [year, setYear] = useState('');
   const [major, setMajor] = useState('');
@@ -61,6 +63,18 @@ export default function You() {
     setAnthem(currentUser.anthem);
   }, [currentUser?.id]);
 
+  // Request media library permission on mount (don't block picker launch)
+  useEffect(() => {
+    ImagePicker.requestMediaLibraryPermissionsAsync();
+  }, []);
+
+  // Stop music when leaving the page
+  useEffect(() => {
+    return () => {
+      setSearchOpen(false);
+    };
+  }, []);
+
   function removeInterest(idx: number) { setInterests((p) => p.filter((_, i) => i !== idx)); }
   function confirmAddInterest() {
     const t = newInterest.trim();
@@ -69,20 +83,27 @@ export default function You() {
   }
 
   async function handlePickPhoto() {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') { Alert.alert('Permission needed', 'Allow photo access to change your profile picture.'); return; }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'] as ImagePicker.MediaType[],
-      allowsEditing: true, aspect: [1, 1], quality: 0.8,
+      allowsEditing: true, aspect: [1, 1], quality: 1,
     });
     if (result.canceled) return;
+
     setIsUploadingPhoto(true);
-    try { await updateAvatar(result.assets[0].uri); }
-    catch { Alert.alert('Error', 'Could not upload photo. Try again.'); }
+    try {
+      // Resize to 512×512 and compress — keeps upload small & fast
+      const manipulated = await ImageManipulator.manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 512, height: 512 } }],
+        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      await updateAvatar(manipulated.uri);
+    } catch { Alert.alert('Error', 'Could not upload photo. Try again.'); }
     finally { setIsUploadingPhoto(false); }
   }
 
   async function handleSave() {
+    setSearchOpen(false);
     setIsSaving(true);
     try {
       await updateMyProfile({
@@ -99,17 +120,19 @@ export default function You() {
 
   function handleAnthemSelect(track: Anthem) {
     setAnthem(track);
-    // Fire-and-forget immediate persist
     if (currentUser?.id) {
       supabase.from('profiles').update({ anthem: track }).eq('id', currentUser.id)
-        .then(({ error }) => { if (error && __DEV__) console.warn('anthem persist failed:', error); });
+        .then(({ error }) => {
+          if (error && __DEV__) console.warn('anthem persist failed:', error);
+          else void refreshSessions();
+        });
     }
   }
 
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.topBar}>
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}><Text style={s.back}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => { setSearchOpen(false); router.back(); }} activeOpacity={0.8}><Text style={s.back}>‹</Text></TouchableOpacity>
         <Text style={s.topLabel}>your profile</Text>
         <TouchableOpacity onPress={handleSave} activeOpacity={0.8} disabled={isSaving}>
           <Text style={[s.save, isSaving && s.saveDim]}>{isSaving ? 'saving…' : 'save'}</Text>
@@ -117,23 +140,30 @@ export default function You() {
       </View>
 
       <ScrollView style={s.body} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Avatar */}
-        <View style={s.photoRow}>
-          <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.8} disabled={isUploadingPhoto}>
-            <View style={s.avatarWrap}>
-              {currentUser && <AvatarCircle initials={currentUser.initials} color={currentUser.color} size="xl" imageUrl={currentUser.avatarUrl} />}
-              <View style={s.camOverlay}>
-                {isUploadingPhoto ? <ActivityIndicator size="small" color="#fff" /> : <Text style={s.camIcon}>📷</Text>}
-              </View>
-            </View>
+        {/* Avatar hero */}
+        <View style={s.heroSection}>
+          {currentUser && (
+            <ProfileAnthemAvatar
+              anthem={anthem}
+              initials={currentUser.initials}
+              color={currentUser.color}
+              imageUrl={currentUser.avatarUrl}
+            />
+          )}
+          <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.75} disabled={isUploadingPhoto} style={s.changePhotoBtn}>
+            {isUploadingPhoto
+              ? <ActivityIndicator size="small" color="#c0502b" />
+              : (
+                <View style={s.changePhotoRow}>
+                  <Feather name="camera" size={11} color="#888780" />
+                  <Text style={s.changePhotoText}>change photo</Text>
+                </View>
+              )}
           </TouchableOpacity>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.displayName}>{currentUser ? capitalizeName(currentUser.name) : ''}</Text>
-            <Text style={s.photoHint}>tap to change photo</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Sign out', 'Are you sure?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: signOut }])} activeOpacity={0.8}>
-              <Text style={s.signOut}>sign out</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={s.displayName}>{currentUser ? capitalizeName(currentUser.name) : ''}</Text>
+          <TouchableOpacity onPress={() => Alert.alert('Sign out', 'Are you sure?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: signOut }])} activeOpacity={0.8}>
+            <Text style={s.signOut}>sign out</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Basics */}
@@ -212,13 +242,12 @@ const s = StyleSheet.create({
   body: { flex: 1 },
   content: { paddingHorizontal: 18, paddingBottom: 48 },
 
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 22 },
-  avatarWrap: { position: 'relative' },
-  camOverlay: { position: 'absolute', bottom: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.52)', borderRadius: 11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  camIcon: { fontSize: 12 },
-  displayName: { fontSize: 16, color: '#1A1916', fontWeight: '600' },
-  photoHint: { fontSize: 12, color: '#ADABA4' },
-  signOut: { fontSize: 13, color: '#C0392B', marginTop: 4 },
+  heroSection: { alignItems: 'center', gap: 8, marginBottom: 18 },
+  changePhotoBtn: { marginTop: 2 },
+  changePhotoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  changePhotoText: { fontSize: 12, color: '#888780' },
+  displayName: { fontFamily: 'PlayfairDisplay_400Regular', fontSize: 20, color: '#1A1916', letterSpacing: -0.2 },
+  signOut: { fontSize: 12, color: '#C0392B', marginTop: 2 },
 
   label: { fontSize: 11, color: '#888780', textTransform: 'uppercase', letterSpacing: 1.2, fontWeight: '600', marginBottom: 8, marginTop: 8 },
   box: { backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.09)', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },

@@ -3,15 +3,33 @@ import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-au
 
 const PREVIEW_DURATION = 30;
 
+// Set audio mode once at module level — no need to call per-component or per-URL change
+let audioModeSet = false;
+function ensureAudioMode() {
+  if (!audioModeSet) {
+    audioModeSet = true;
+    setAudioModeAsync({ playsInSilentModeIOS: true });
+  }
+}
+
 export function useAnthemPlayer(previewUrl: string | null | undefined) {
   const player = useAudioPlayer(previewUrl || null);
   const status = useAudioPlayerStatus(player);
 
   useEffect(() => {
-    if (previewUrl) {
-      setAudioModeAsync({ playsInSilentModeIOS: true });
-    }
+    if (previewUrl) ensureAudioMode();
   }, [previewUrl]);
+
+  // Stop playback when the component unmounts (page exit)
+  useEffect(() => {
+    return () => {
+      try {
+        player.pause();
+      } catch {
+        // Safely ignore errors if player is already stopped or invalid
+      }
+    };
+  }, []);
 
   // Auto-stop at 30s
   useEffect(() => {
@@ -22,8 +40,12 @@ export function useAnthemPlayer(previewUrl: string | null | undefined) {
   }, [status.currentTime]);
 
   const stop = () => {
-    player.pause();
-    player.seekTo(0);
+    try {
+      player.pause();
+      player.seekTo(0);
+    } catch {
+      // Safely ignore errors if player is already stopped or invalid
+    }
   };
 
   const toggle = () => {

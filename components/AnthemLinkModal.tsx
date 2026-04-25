@@ -163,6 +163,13 @@ export default function AnthemLinkModal({ visible, onClose, onSave }: Props) {
     if (!visible) stop();
   }, [visible]);
 
+  // Stop audio when the page unmounts (navigating away)
+  useEffect(() => {
+    return () => {
+      stop();
+    };
+  }, []);
+
   function reset() {
     stop();
     setLink('');

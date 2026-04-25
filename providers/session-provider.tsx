@@ -1,4 +1,4 @@
-import { PropsWithChildren, useCallback, useEffect, useRef, useState } from 'react';
+import { PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '../lib/supabase';
@@ -66,9 +66,10 @@ function rowToSession(row: any): Session {
 export default function SessionProvider({ children }: PropsWithChildren) {
   const { user, profile, refreshProfile } = useAuthContext();
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [rawSessions, setRawSessions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Keep raw rows in a ref — only needed for joinedSessionIds derivation, not renders
+  const rawRowsRef = useRef<any[]>([]);
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -79,7 +80,7 @@ export default function SessionProvider({ children }: PropsWithChildren) {
 
       if (error) throw error;
       const rows = data ?? [];
-      setRawSessions(rows);
+      rawRowsRef.current = rows;
       setSessions(rows.map(rowToSession));
     } catch (e) {
       if (__DEV__) console.error('fetchSessions failed:', e);
@@ -99,6 +100,7 @@ export default function SessionProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!user?.id) {
       setSessions([]);
+      rawRowsRef.current = [];
       setIsLoading(false);
       return;
     }
@@ -122,38 +124,42 @@ export default function SessionProvider({ children }: PropsWithChildren) {
     };
   }, [fetchSessions, scheduleRefresh, user?.id]);
 
-  const joinedSessionIds: string[] = user?.id
-    ? rawSessions
-        .filter((row) => {
-          const isHost = row.host_id === user.id;
-          const isAttendee = (row.attendees ?? []).some((a: any) => a.user_id === user.id);
-          return isHost || isAttendee;
-        })
-        .map((row) => String(row.id))
-    : [];
+  // Memoize derived values to prevent unnecessary re-renders of consumers
+  const joinedSessionIds = useMemo(() => {
+    if (!user?.id) return [];
+    return rawRowsRef.current
+      .filter((row) => {
+        const isHost = row.host_id === user.id;
+        const isAttendee = (row.attendees ?? []).some((a: any) => a.user_id === user.id);
+        return isHost || isAttendee;
+      })
+      .map((row) => String(row.id));
+    // sessions is the render trigger — rawRowsRef is updated in sync with it
+  }, [user?.id, sessions]);
 
-  const currentUser: CurrentUser | undefined = user?.id
-    ? {
-        id: user.id,
-        name: String(profile?.name ?? user?.user_metadata?.name ?? user?.email ?? ''),
-        initials: String(profile?.initials ?? getInitials(profile?.name ?? user?.user_metadata?.name ?? '')),
-        color: (profile?.color ?? getAvatarColor(user.id)) as AvatarColor,
-        avatarUrl: profile?.avatar_url ?? null,
-        year: String(profile?.year ?? ''),
-        major: String(profile?.major ?? ''),
-        interests: Array.isArray(profile?.interests) ? profile.interests : [],
-        music: Array.isArray(profile?.music) ? profile.music : [],
-        vibe: String(profile?.vibe ?? ''),
-        funFact: String(profile?.fun_fact ?? ''),
-        favoriteFood: String(profile?.favorite_food ?? ''),
-        hometown: String(profile?.hometown ?? ''),
-        orgs: Array.isArray(profile?.orgs) ? profile.orgs : [],
-        spotifyUrl: String(profile?.spotify_url ?? ''),
-        anthem: profile?.anthem ? (profile.anthem as Anthem) : undefined,
-      }
-    : undefined;
+  const currentUser: CurrentUser | undefined = useMemo(() => {
+    if (!user?.id) return undefined;
+    return {
+      id: user.id,
+      name: String(profile?.name ?? user?.user_metadata?.name ?? user?.email ?? ''),
+      initials: String(profile?.initials ?? getInitials(profile?.name ?? user?.user_metadata?.name ?? '')),
+      color: (profile?.color ?? getAvatarColor(user.id)) as AvatarColor,
+      avatarUrl: profile?.avatar_url ?? null,
+      year: String(profile?.year ?? ''),
+      major: String(profile?.major ?? ''),
+      interests: Array.isArray(profile?.interests) ? profile.interests : [],
+      music: Array.isArray(profile?.music) ? profile.music : [],
+      vibe: String(profile?.vibe ?? ''),
+      funFact: String(profile?.fun_fact ?? ''),
+      favoriteFood: String(profile?.favorite_food ?? ''),
+      hometown: String(profile?.hometown ?? ''),
+      orgs: Array.isArray(profile?.orgs) ? profile.orgs : [],
+      spotifyUrl: String(profile?.spotify_url ?? ''),
+      anthem: profile?.anthem ? (profile.anthem as Anthem) : undefined,
+    };
+  }, [user?.id, user?.user_metadata?.name, user?.email, profile]);
 
-  const joinSession = async (sessionId: string) => {
+  const joinSession = useCallback(async (sessionId: string) => {
     if (!user?.id || !currentUser) throw new Error('Not logged in');
     const { error } = await supabase.from('attendees').insert({
       id: Crypto.randomUUID(),
@@ -167,10 +173,10 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       interests: currentUser.interests,
     });
     if (error) throw error;
-    await fetchSessions();
-  };
+    // Realtime subscription handles the refresh — no need for await fetchSessions()
+  }, [user?.id, currentUser]);
 
-  const leaveSession = async (sessionId: string) => {
+  const leaveSession = useCallback(async (sessionId: string) => {
     if (!user?.id) throw new Error('Not logged in');
     const { error } = await supabase
       .from('attendees')
@@ -178,10 +184,9 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       .eq('session_id', sessionId)
       .eq('user_id', user.id);
     if (error) throw error;
-    await fetchSessions();
-  };
+  }, [user?.id]);
 
-  const createSession = async (input: CreateSessionInput): Promise<string> => {
+  const createSession = useCallback(async (input: CreateSessionInput): Promise<string> => {
     if (!user?.id || !currentUser) throw new Error('Not logged in');
     const id = Crypto.randomUUID();
     const { error } = await supabase.from('sessions').insert({
@@ -199,11 +204,10 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       host_color: currentUser.color,
     });
     if (error) throw error;
-    await fetchSessions();
     return id;
-  };
+  }, [user?.id, currentUser]);
 
-  const deleteSession = async (sessionId: string) => {
+  const deleteSession = useCallback(async (sessionId: string) => {
     if (!user?.id) throw new Error('Not logged in');
     const { error } = await supabase
       .from('sessions')
@@ -211,10 +215,9 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       .eq('id', sessionId)
       .eq('host_id', user.id);
     if (error) throw error;
-    await fetchSessions();
-  };
+  }, [user?.id]);
 
-  const updateMyProfile = async (updates: Partial<Omit<CurrentUser, 'id' | 'initials' | 'color' | 'avatarUrl'>>) => {
+  const updateMyProfile = useCallback(async (updates: Partial<Omit<CurrentUser, 'id' | 'initials' | 'color' | 'avatarUrl'>>) => {
     if (!user?.id) throw new Error('Not logged in');
     const name = updates.name ?? currentUser?.name ?? '';
     const { error } = await supabase.from('profiles').upsert({
@@ -234,21 +237,23 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       anthem: updates.anthem ?? null,
     }, { onConflict: 'id' });
     if (error) throw error;
+    // Refresh profile in parallel — sessions will auto-update via realtime
     await refreshProfile();
-    await fetchSessions();
-  };
+  }, [user?.id, currentUser?.name, refreshProfile]);
 
-  const updateAvatar = async (localUri: string) => {
+  const updateAvatar = useCallback(async (localUri: string) => {
     if (!user?.id) throw new Error('Not logged in');
 
-    const response = await fetch(localUri);
-    const blob = await response.blob();
-    const ext = localUri.split('.').pop()?.toLowerCase() ?? 'jpg';
-    const path = `${user.id}/avatar.${ext}`;
+    // Always JPEG — the caller pre-compresses via ImageManipulator
+    const path = `${user.id}/avatar.jpg`;
+    const mimeType = 'image/jpeg';
+
+    const formData = new FormData();
+    formData.append('file', { uri: localUri, name: 'avatar.jpg', type: mimeType } as any);
 
     const { error: uploadError } = await supabase.storage
       .from('avatars')
-      .upload(path, blob, { upsert: true, contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}` });
+      .upload(path, formData, { upsert: true, contentType: mimeType });
     if (uploadError) throw uploadError;
 
     const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
@@ -261,23 +266,36 @@ export default function SessionProvider({ children }: PropsWithChildren) {
     if (profileError) throw profileError;
 
     await refreshProfile();
-    await fetchSessions();
-  };
+  }, [user?.id, refreshProfile]);
+
+  const value = useMemo(() => ({
+    sessions,
+    joinedSessionIds,
+    currentUser,
+    isLoading,
+    refreshSessions: fetchSessions,
+    joinSession,
+    leaveSession,
+    createSession,
+    deleteSession,
+    updateMyProfile,
+    updateAvatar,
+  }), [
+    sessions,
+    joinedSessionIds,
+    currentUser,
+    isLoading,
+    fetchSessions,
+    joinSession,
+    leaveSession,
+    createSession,
+    deleteSession,
+    updateMyProfile,
+    updateAvatar,
+  ]);
 
   return (
-    <SessionContext.Provider value={{
-      sessions,
-      joinedSessionIds,
-      currentUser,
-      isLoading,
-      refreshSessions: fetchSessions,
-      joinSession,
-      leaveSession,
-      createSession,
-      deleteSession,
-      updateMyProfile,
-      updateAvatar,
-    }}>
+    <SessionContext.Provider value={value}>
       {children}
     </SessionContext.Provider>
   );

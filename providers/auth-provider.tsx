@@ -1,21 +1,25 @@
 import { AuthContext } from '../hooks/use-auth-context';
 import { supabase } from '../lib/supabase';
 import { Session } from '@supabase/supabase-js';
-import { PropsWithChildren, useCallback, useEffect, useState } from 'react';
+import { PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export default function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const sessionRef = useRef<Session | null>(null);
 
   const loadProfile = useCallback(async (userId: string) => {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
     setProfile(data ?? null);
   }, []);
 
+  // Use a ref so refreshProfile never goes stale and never triggers context identity changes
+  sessionRef.current = session;
+
   const refreshProfile = useCallback(async () => {
-    const { data: { session: s } } = await supabase.auth.getSession();
-    if (s?.user) await loadProfile(s.user.id);
+    const uid = sessionRef.current?.user?.id;
+    if (uid) await loadProfile(uid);
   }, [loadProfile]);
 
   useEffect(() => {
@@ -38,19 +42,23 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     return () => subscription.unsubscribe();
   }, [loadProfile]);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
-  };
+  }, []);
+
+  const user = session?.user ?? null;
+
+  const value = useMemo(() => ({
+    isLoading,
+    isLoggedIn: !!session,
+    user,
+    profile,
+    signOut,
+    refreshProfile,
+  }), [isLoading, session, user, profile, signOut, refreshProfile]);
 
   return (
-    <AuthContext.Provider value={{
-      isLoading,
-      isLoggedIn: !!session,
-      user: session?.user ?? null,
-      profile,
-      signOut,
-      refreshProfile,
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
