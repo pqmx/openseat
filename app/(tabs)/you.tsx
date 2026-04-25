@@ -85,7 +85,7 @@ export default function You() {
   async function handlePickPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'] as ImagePicker.MediaType[],
-      allowsEditing: true, aspect: [1, 1], quality: 1,
+      allowsEditing: true, aspect: [1, 1], quality: 0.5,
     });
     if (result.canceled) return;
 

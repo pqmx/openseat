@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -23,6 +23,30 @@ const WAVE_PERIOD = 900;
 const OPACITY_MIN = 0.08;
 const OPACITY_MAX = 0.92;
 const OPACITY_REST = 0.22;
+
+// Pre-compute the static portion of each bar's style (position, color, transform).
+// Only opacity is animated, so these never need to change.
+const BAR_STATIC_STYLES = Array.from({ length: BAR_COUNT }, (_, i) => {
+  const angle = (i / BAR_COUNT) * 360;
+  const t = i / BAR_COUNT;
+  const r = Math.round(224 - t * 30);
+  const g = Math.round(90 - t * 50);
+  return {
+    position: 'absolute' as const,
+    width: BAR_W,
+    height: BAR_H,
+    backgroundColor: `rgb(${r},${g},28)`,
+    borderRadius: 2,
+    left: VIZ_CENTER - BAR_W / 2,
+    top: VIZ_CENTER - BAR_H / 2,
+    transform: [
+      { rotate: `${angle}deg` },
+      { translateY: -(INNER_R + BAR_H / 2) },
+    ],
+  };
+});
+
+const vizContainerStyle = { width: VIZ_SIZE, height: VIZ_SIZE };
 
 function fmtMSS(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -89,50 +113,33 @@ function CircularWaveform({
     };
   }, [playing]);
 
+  const centerStyle = useMemo(() => ({
+    position: 'absolute' as const,
+    width: CIRCLE_R * 2,
+    height: CIRCLE_R * 2,
+    borderRadius: CIRCLE_R,
+    backgroundColor: bgColor,
+    left: VIZ_CENTER - CIRCLE_R,
+    top: VIZ_CENTER - CIRCLE_R,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  }), [bgColor]);
+
+  const initialsStyle = useMemo(() => ({
+    fontSize: 20, fontWeight: '700' as const, color: textColor, letterSpacing: 0.5,
+  }), [textColor]);
+
   return (
-    <View style={{ width: VIZ_SIZE, height: VIZ_SIZE }}>
-      {opacities.map((op, i) => {
-        const angle = (i / BAR_COUNT) * 360;
-        const t = i / BAR_COUNT;
-        const r = Math.round(224 - t * 30);
-        const g = Math.round(90 - t * 50);
-        const barColor = `rgb(${r},${g},28)`;
+    <View style={vizContainerStyle}>
+      {opacities.map((op, i) => (
+        <Animated.View
+          key={i}
+          style={[BAR_STATIC_STYLES[i], { opacity: op }]}
+        />
+      ))}
 
-        return (
-          <Animated.View
-            key={i}
-            style={{
-              position: 'absolute',
-              width: BAR_W,
-              height: BAR_H,
-              backgroundColor: barColor,
-              borderRadius: 2,
-              opacity: op,
-              left: VIZ_CENTER - BAR_W / 2,
-              top: VIZ_CENTER - BAR_H / 2,
-              transform: [
-                { rotate: `${angle}deg` },
-                { translateY: -(INNER_R + BAR_H / 2) },
-              ],
-            }}
-          />
-        );
-      })}
-
-      <View
-        style={{
-          position: 'absolute',
-          width: CIRCLE_R * 2,
-          height: CIRCLE_R * 2,
-          borderRadius: CIRCLE_R,
-          backgroundColor: bgColor,
-          left: VIZ_CENTER - CIRCLE_R,
-          top: VIZ_CENTER - CIRCLE_R,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={{ fontSize: 20, fontWeight: '700', color: textColor, letterSpacing: 0.5 }}>
+      <View style={centerStyle}>
+        <Text style={initialsStyle}>
           {initials}
         </Text>
       </View>

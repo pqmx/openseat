@@ -23,7 +23,7 @@ const CONTAINER_W = Math.round(BAR_COUNT * (BAR_W + BAR_GAP));
 const AVATAR_LEFT = Math.round((CONTAINER_W - AVATAR_SIZE) / 2);
 const WAVE_PERIOD = 900;
 
-// ─── Pre-compute bar heights ──────────────────────────────────────────────────
+// ─── Pre-compute bar heights and static styles ──────────────────────────────
 const BAR_HEIGHTS = Array.from({ length: BAR_COUNT }, (_, i) => {
   const t = i / BAR_COUNT;
   return Math.max(4, Math.round(
@@ -32,6 +32,11 @@ const BAR_HEIGHTS = Array.from({ length: BAR_COUNT }, (_, i) => {
     Math.sin(t * Math.PI * 7 + 2) * 6,
   ));
 });
+
+// Pre-compute the static height for each bar — avoids 52 inline style objects per render
+const BAR_STATIC_HEIGHTS = BAR_HEIGHTS.map((h) => ({
+  height: Math.min(h, AVATAR_SIZE - 6),
+}));
 
 // ─── Play / Pause icon ────────────────────────────────────────────────────────
 function PlayPauseIcon({ playing }: { playing: boolean }) {
@@ -59,7 +64,7 @@ interface Props {
 }
 
 export default function ProfileAnthemAvatar({ anthem, initials, color, imageUrl }: Props) {
-  const { isPlaying, toggle, stop } = useAnthemPlayer(anthem?.previewUrl ?? '');
+  const { isPlaying, toggle, stop } = useAnthemPlayer(anthem?.previewUrl ?? null);
 
   // Stop music when navigating away from the screen
   const stopRef = useRef(stop);
@@ -129,15 +134,13 @@ export default function ProfileAnthemAvatar({ anthem, initials, color, imageUrl 
       {/* Wave bars + avatar */}
       <View style={styles.waveContainer}>
         <Animated.View style={[styles.barsRow, { opacity: barOpacity }]}>
-          {BAR_HEIGHTS.map((h, i) => (
+          {BAR_STATIC_HEIGHTS.map((heightStyle, i) => (
             <Animated.View
               key={i}
               style={[
                 styles.bar,
-                {
-                  height: Math.min(h, AVATAR_SIZE - 6),
-                  transform: [{ scaleY: scaleAnims[i] }],
-                },
+                heightStyle,
+                { transform: [{ scaleY: scaleAnims[i] }] },
               ]}
             />
           ))}

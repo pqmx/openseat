@@ -8,7 +8,7 @@ interface Props {
   session: Session;
 }
 
-export default function SessionCard({ session }: Props) {
+function SessionCard({ session }: Props) {
   const spotsLeft = session.spotsTotal - session.spotsTaken;
 
   return (
@@ -127,3 +127,5 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
 });
+
+export default React.memo(SessionCard);

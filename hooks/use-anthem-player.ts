@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 
 const PREVIEW_DURATION = 30;
@@ -39,16 +39,16 @@ export function useAnthemPlayer(previewUrl: string | null | undefined) {
     }
   }, [status.currentTime]);
 
-  const stop = () => {
+  const stop = useCallback(() => {
     try {
       player.pause();
       player.seekTo(0);
     } catch {
       // Safely ignore errors if player is already stopped or invalid
     }
-  };
+  }, [player]);
 
-  const toggle = () => {
+  const toggle = useCallback(() => {
     if (!previewUrl) return;
     if (status.playing) {
       player.pause();
@@ -56,10 +56,12 @@ export function useAnthemPlayer(previewUrl: string | null | undefined) {
       player.seekTo(0);
       player.play();
     }
-  };
+  }, [previewUrl, status.playing, player]);
 
   const elapsed = Math.min(status.currentTime, PREVIEW_DURATION);
   const progress = Math.min(elapsed / PREVIEW_DURATION, 1);
 
-  return { isPlaying: status.playing, isBuffering: status.isBuffering ?? false, elapsed, progress, toggle, stop };
+  return useMemo(() => ({
+    isPlaying: status.playing, isBuffering: status.isBuffering ?? false, elapsed, progress, toggle, stop,
+  }), [status.playing, status.isBuffering, elapsed, progress, toggle, stop]);
 }

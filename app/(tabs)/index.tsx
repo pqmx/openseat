@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -25,30 +25,30 @@ export default function Discover() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const today = DAYS[new Date().getDay()];
+  const today = useMemo(() => DAYS[new Date().getDay()], []);
 
-  const filteredSessions = sessions.filter((s) => {
+  const filteredSessions = useMemo(() => sessions.filter((s) => {
     if (activeFilter === 'all') return true;
     if (activeFilter === 'study') return s.tag.startsWith('study');
     if (activeFilter === 'new friends') return s.tag.startsWith('community');
     if (activeFilter === 'same major') return s.tag.startsWith('same major');
     if (activeFilter === 'just eating') return s.tag === 'just eating';
     return true;
-  });
+  }), [sessions, activeFilter]);
 
-  const joinedSessions = sessions.filter((s) => joinedSessionIds.includes(s.id));
+  const joinedSessions = useMemo(() => sessions.filter((s) => joinedSessionIds.includes(s.id)), [sessions, joinedSessionIds]);
   const startingSoon = joinedSessions[0];
   const later = joinedSessions[1];
 
-  async function onRefresh() {
+  const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
     await refreshSessions();
     setIsRefreshing(false);
-  }
+  }, [refreshSessions]);
 
-  async function handleLeave(sessionId: string) {
+  const handleLeave = useCallback(async (sessionId: string) => {
     try { await leaveSession(sessionId); } catch {}
-  }
+  }, [leaveSession]);
 
   return (
     <SafeAreaView style={styles.safe}>

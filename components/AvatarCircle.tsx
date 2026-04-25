@@ -15,7 +15,7 @@ const SIZES = { sm: 20, md: 36, lg: 56, xl: 72 };
 const FONT_SIZES = { sm: 8, md: 12, lg: 17, xl: 22 };
 const BORDER_WIDTHS = { sm: 1.5, md: 2, lg: 2.5, xl: 2.5 };
 
-export default function AvatarCircle({ initials, color, size, imageUrl, style }: Props) {
+function AvatarCircle({ initials, color, size, imageUrl, style }: Props) {
   const { bg, text, ring } = AvatarColors[color];
   const dim = SIZES[size];
 
@@ -59,3 +59,5 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+
+export default React.memo(AvatarCircle);

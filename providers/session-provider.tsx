@@ -248,22 +248,25 @@ export default function SessionProvider({ children }: PropsWithChildren) {
     const path = `${user.id}/avatar.jpg`;
     const mimeType = 'image/jpeg';
 
-    const formData = new FormData();
-    formData.append('file', { uri: localUri, name: 'avatar.jpg', type: mimeType } as any);
-
-    const { error: uploadError } = await supabase.storage
-      .from('avatars')
-      .upload(path, formData, { upsert: true, contentType: mimeType });
-    if (uploadError) throw uploadError;
-
+    // Compute the public URL upfront (deterministic, no network call)
     const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
     const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .update({ avatar_url: publicUrl })
-      .eq('id', user.id);
-    if (profileError) throw profileError;
+    const formData = new FormData();
+    formData.append('file', { uri: localUri, name: 'avatar.jpg', type: mimeType } as any);
+
+    // Upload file and update profile URL in parallel
+    const [uploadResult, profileResult] = await Promise.all([
+      supabase.storage
+        .from('avatars')
+        .upload(path, formData, { upsert: true, contentType: mimeType }),
+      supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('id', user.id),
+    ]);
+    if (uploadResult.error) throw uploadResult.error;
+    if (profileResult.error) throw profileResult.error;
 
     await refreshProfile();
   }, [user?.id, refreshProfile]);

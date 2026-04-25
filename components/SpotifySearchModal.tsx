@@ -42,7 +42,7 @@ const sk = StyleSheet.create({
 });
 
 // ─── Track row ────────────────────────────────────────────────────────────────
-function TrackRow({
+const TrackRow = React.memo(function TrackRow({
   track,
   isActive,
   isPlaying,
@@ -78,7 +78,7 @@ function TrackRow({
       </TouchableOpacity>
     </TouchableOpacity>
   );
-}
+});
 
 const tr = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
