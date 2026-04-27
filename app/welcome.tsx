@@ -90,7 +90,7 @@ export default function Welcome() {
                 <Text style={styles.hookItalic}>lunch crew.</Text>
               </Text>
               <Text style={styles.sub}>
-                Meet new people at UCLA dining halls — one meal at a time.
+                Meet new people at UCLA — one hangout at a time.
               </Text>
             </View>
           </View>

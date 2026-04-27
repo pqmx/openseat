@@ -93,7 +93,7 @@ export default function Login() {
           <Text style={styles.titleItalic}>lunch crew.</Text>
         </Text>
         <Text style={styles.sub}>
-          Meet new people at UCLA dining halls — one meal at a time.
+          Meet new people at UCLA — one hangout at a time.
         </Text>
       </View>
 

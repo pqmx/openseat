@@ -15,7 +15,28 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.openseat.app"
+      "bundleIdentifier": "com.openseat.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps",
+          "waze",
+          "citymapper",
+          "uber",
+          "lyft"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.openseat.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            { "scheme": "geo" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -32,7 +53,9 @@
         }
       ],
       "expo-audio",
-      "expo-video"
+      "expo-video",
+      "expo-web-browser",
+      "react-native-map-link"
     ]
   }
 }

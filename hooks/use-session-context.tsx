@@ -23,8 +23,10 @@ export type CurrentUser = {
 export type CreateSessionInput = {
   intent: string;
   location: string;
+  locationAddress?: string;
+  latitude?: number;
+  longitude?: number;
   time: string;
-  duration: string;
   spotsTotal: number;
   tag: string;
 };

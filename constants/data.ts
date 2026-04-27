@@ -30,7 +30,6 @@ export interface Session {
   intent: string;
   location: string;
   time: string;
-  duration: string;
   spotsTotal: number;
   spotsTaken: number;
   avatars: AvatarData[];
@@ -47,7 +46,6 @@ export const SESSIONS: Session[] = [
     intent: 'Econ majors grinding midterm practice problems.',
     location: 'Bruin Plate',
     time: '12:00 PM',
-    duration: '45 min',
     spotsTotal: 4,
     spotsTaken: 2,
     avatars: [
@@ -82,7 +80,6 @@ export const SESSIONS: Session[] = [
     intent: 'Transfers meeting transfers — solidarity lunch.',
     location: 'De Neve',
     time: '12:30 PM',
-    duration: '45 min',
     spotsTotal: 5,
     spotsTaken: 3,
     avatars: [
@@ -117,7 +114,6 @@ export const SESSIONS: Session[] = [
     intent: "Don't feel like eating alone today.",
     location: 'Epicuria',
     time: '1:00 PM',
-    duration: '60 min',
     spotsTotal: 5,
     spotsTaken: 4,
     avatars: [{ initials: 'PK', color: 'green' }],
@@ -141,7 +137,6 @@ export const SESSIONS: Session[] = [
     intent: 'International students — swap hometown stories.',
     location: 'Feast',
     time: '12:15 PM',
-    duration: '45 min',
     spotsTotal: 4,
     spotsTaken: 2,
     avatars: [
@@ -176,7 +171,6 @@ export const SESSIONS: Session[] = [
     intent: 'Trying the new pasta station. Anyone down?',
     location: 'Bruin Plate',
     time: '1:15 PM',
-    duration: '30 min',
     spotsTotal: 4,
     spotsTaken: 3,
     avatars: [{ initials: 'LW', color: 'amber' }],
@@ -200,7 +194,6 @@ export const SESSIONS: Session[] = [
     intent: 'CS majors — debug your life over lunch.',
     location: 'De Neve',
     time: '12:45 PM',
-    duration: '45 min',
     spotsTotal: 3,
     spotsTaken: 1,
     avatars: [

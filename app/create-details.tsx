@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -11,31 +11,27 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import PreviewBlock from '../components/PreviewBlock';
+import LocationSearchInput, { PlaceDetails } from '../components/LocationSearchInput';
 import { useSessionContext } from '../hooks/use-session-context';
 
-const LOCATIONS = [
-  { id: 'bruin', name: 'Bruin Plate', sub: 'healthy' },
-  { id: 'deneve', name: 'De Neve', sub: 'comfort' },
-  { id: 'epicuria', name: 'Epicuria', sub: 'mediterranean' },
-  { id: 'feast', name: 'Feast', sub: 'asian' },
-];
-
 const TIMES = ['11:30', '12:00', '12:30', '1:00'];
-const DURATIONS = ['30 min', '45 min', '1 hour'];
 const SPOTS = ['2', '3', '4', '5'];
 
 export default function CreateDetails() {
   const { intent, meta } = useLocalSearchParams<{ intent: string; meta: string }>();
-
   const { createSession } = useSessionContext();
-  const [location, setLocation] = useState('bruin');
+
+  const [location, setLocation] = useState('');
+  const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
   const [time, setTime] = useState('12:00');
-  const [duration, setDuration] = useState('45 min');
   const [spots, setSpots] = useState('4');
   const [isPosting, setIsPosting] = useState(false);
 
-  const selectedLocation = LOCATIONS.find((l) => l.id === location);
-  const previewMeta = `${selectedLocation?.name ?? 'Bruin Plate'} · ${time} PM · ${spots} spots`;
+  const handlePlaceSelected = useCallback((place: PlaceDetails) => {
+    setPlaceDetails(place);
+  }, []);
+
+  const previewMeta = `${location || 'somewhere cool'} · ${time} PM · ${spots} spots`;
 
   async function handlePost() {
     if (isPosting) return;
@@ -43,9 +39,11 @@ export default function CreateDetails() {
     try {
       const sessionId = await createSession({
         intent: intent ?? '',
-        location: selectedLocation?.name ?? 'Bruin Plate',
+        location: placeDetails?.name || location || 'TBD',
+        locationAddress: placeDetails?.address ?? '',
+        latitude: placeDetails?.latitude ?? 0,
+        longitude: placeDetails?.longitude ?? 0,
         time: `${time} PM`,
-        duration,
         spotsTotal: parseInt(spots, 10),
         tag: meta ?? '',
       });
@@ -79,23 +77,11 @@ export default function CreateDetails() {
         <Text style={styles.sub}>pick your spot and time.</Text>
 
         <Text style={styles.label}>where</Text>
-        <View style={styles.locGrid}>
-          {LOCATIONS.map((loc) => (
-            <TouchableOpacity
-              key={loc.id}
-              style={[styles.locOpt, location === loc.id && styles.locOptOn]}
-              onPress={() => setLocation(loc.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.locName, location === loc.id && styles.locTextOn]}>
-                {loc.name}
-              </Text>
-              <Text style={[styles.locSub, location === loc.id && styles.locSubOn]}>
-                {loc.sub}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <LocationSearchInput
+          value={location}
+          onChangeText={setLocation}
+          onPlaceSelected={handlePlaceSelected}
+        />
 
         <Text style={styles.label}>when</Text>
         <View style={styles.pillRow}>
@@ -107,20 +93,6 @@ export default function CreateDetails() {
               activeOpacity={0.8}
             >
               <Text style={[styles.pillText, time === t && styles.pillTextOn]}>{t}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={styles.label}>how long</Text>
-        <View style={styles.pillRow}>
-          {DURATIONS.map((d) => (
-            <TouchableOpacity
-              key={d}
-              style={[styles.pill, duration === d && styles.pillOn]}
-              onPress={() => setDuration(d)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.pillText, duration === d && styles.pillTextOn]}>{d}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -214,41 +186,6 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginBottom: 8,
     fontWeight: '500',
-  },
-  locGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  locOpt: {
-    width: '47.5%',
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 0.5,
-    borderColor: 'rgba(0,0,0,0.14)',
-    backgroundColor: '#FFFFFF',
-  },
-  locOptOn: {
-    backgroundColor: '#2C2C2A',
-    borderColor: '#2C2C2A',
-  },
-  locName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1A1916',
-  },
-  locSub: {
-    fontSize: 12,
-    color: '#5F5E5A',
-    marginTop: 1,
-    opacity: 0.65,
-  },
-  locTextOn: {
-    color: '#FBFAF5',
-  },
-  locSubOn: {
-    color: '#FBFAF5',
   },
   pillRow: {
     flexDirection: 'row',

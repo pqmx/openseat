@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import AvatarCircle from '../../components/AvatarCircle';
 import PulsingDot from '../../components/PulsingDot';
+import DirectionsButton from '../../components/DirectionsButton';
 import { useSessionContext } from '../../hooks/use-session-context';
 
 export default function SessionDetail() {
@@ -67,13 +68,12 @@ export default function SessionDetail() {
             <Text style={styles.gridKey}>where</Text>
             <Text style={styles.gridVal}>{session.location}</Text>
           </View>
+          <View style={styles.gridCell}>
+            <DirectionsButton title={session.location} />
+          </View>
           <View style={[styles.gridCell, styles.gridCellMid]}>
             <Text style={styles.gridKey}>when</Text>
             <Text style={styles.gridVal}>{session.time}</Text>
-          </View>
-          <View style={styles.gridCell}>
-            <Text style={styles.gridKey}>length</Text>
-            <Text style={styles.gridVal}>{session.duration}</Text>
           </View>
         </View>
 
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   liveText: { fontSize: 12, color: '#c0502b', fontWeight: '500', letterSpacing: 0.4 },
   tag: { fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: '#c0502b', fontWeight: '500', marginBottom: 6 },
   intent: { fontFamily: 'PlayfairDisplay_400Regular', fontSize: 22, lineHeight: 27, color: '#1A1916', letterSpacing: -0.4, marginBottom: 16 },
-  grid: { flexDirection: 'row', backgroundColor: '#F1EFE8', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 4, marginBottom: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#F1EFE8', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 4, marginBottom: 14 },
   gridCell: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   gridCellMid: { borderLeftWidth: 0.5, borderRightWidth: 0.5, borderColor: 'rgba(0,0,0,0.08)' },
   gridKey: { fontSize: 11, color: '#888780', letterSpacing: 1, textTransform: 'uppercase', fontWeight: '500' },

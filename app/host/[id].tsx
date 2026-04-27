@@ -61,10 +61,6 @@ export default function HostView() {
             <Text style={styles.gridKey}>when</Text>
             <Text style={styles.gridVal}>{session.time}</Text>
           </View>
-          <View style={styles.gridCell}>
-            <Text style={styles.gridKey}>length</Text>
-            <Text style={styles.gridVal}>{session.duration}</Text>
-          </View>
         </View>
 
         <View style={styles.spotsRow}>
