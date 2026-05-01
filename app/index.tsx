@@ -3,7 +3,7 @@ import { View, ActivityIndicator } from 'react-native';
 import { useAuthContext } from '../hooks/use-auth-context';
 
 export default function Index() {
-  const { isLoading, isLoggedIn } = useAuthContext();
+  const { isLoading, isLoggedIn, profile } = useAuthContext();
 
   if (isLoading) {
     return (
@@ -13,5 +13,11 @@ export default function Index() {
     );
   }
 
-  return <Redirect href={isLoggedIn ? '/(tabs)' : '/welcome'} />;
+  if (!isLoggedIn) return <Redirect href="/welcome" />;
+
+  // Require profile setup before entering the app
+  const hasProfile = profile?.name?.trim();
+  if (!hasProfile) return <Redirect href="/setup" />;
+
+  return <Redirect href="/(tabs)" />;
 }

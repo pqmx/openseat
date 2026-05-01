@@ -2,11 +2,11 @@ import React from 'react';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   Linking,
 } from 'react-native';
+import { Image } from 'expo-image';
 import type { Anthem } from '../constants/data';
 
 export type { Anthem };

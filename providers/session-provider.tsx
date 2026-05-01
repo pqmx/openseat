@@ -12,6 +12,9 @@ const SESSIONS_SELECT = `
   tag,
   intent,
   location,
+  location_address,
+  latitude,
+  longitude,
   start_time,
   spots_total,
   spots_taken,
@@ -29,6 +32,35 @@ const SESSIONS_SELECT = `
     interests
   )
 ` as const;
+
+function formatSessionTime(raw: string): string {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return raw; // fallback for legacy strings
+  const now = new Date();
+  const isToday =
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isTomorrow =
+    d.getDate() === tomorrow.getDate() &&
+    d.getMonth() === tomorrow.getMonth() &&
+    d.getFullYear() === tomorrow.getFullYear();
+
+  const h = d.getHours();
+  const m = d.getMinutes();
+  const ampm = h < 12 ? 'am' : 'pm';
+  const display = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  const minStr = m === 0 ? '' : `:${m.toString().padStart(2, '0')}`;
+  const timeStr = `${display}${minStr} ${ampm}`;
+
+  if (isToday) return `today ${timeStr}`;
+  if (isTomorrow) return `tmrw ${timeStr}`;
+  const dayName = d.toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase();
+  return `${dayName} ${timeStr}`;
+}
 
 function rowToSession(row: any): Session {
   const attendees: Attendee[] = (row.attendees ?? []).map((a: any) => ({
@@ -50,7 +82,10 @@ function rowToSession(row: any): Session {
     tag: String(row.tag ?? ''),
     intent: String(row.intent ?? ''),
     location: String(row.location ?? ''),
-    time: String(row.start_time ?? ''),
+    locationAddress: String(row.location_address ?? ''),
+    latitude: Number(row.latitude ?? 0),
+    longitude: Number(row.longitude ?? 0),
+    time: formatSessionTime(row.start_time ?? ''),
     spotsTotal: Number(row.spots_total ?? 4),
     spotsTaken: Number(row.spots_taken ?? 0),
     avatars,
@@ -154,6 +189,7 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       orgs: Array.isArray(profile?.orgs) ? profile.orgs : [],
       spotifyUrl: String(profile?.spotify_url ?? ''),
       anthem: profile?.anthem ? (profile.anthem as Anthem) : undefined,
+      preferredMaps: (profile?.preferred_maps as 'apple' | 'google' | '') ?? '',
     };
   }, [user?.id, user?.user_metadata?.name, user?.email, profile]);
 
@@ -204,8 +240,9 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       host_color: currentUser.color,
     });
     if (error) throw error;
+    await fetchSessions();
     return id;
-  }, [user?.id, currentUser]);
+  }, [user?.id, currentUser, fetchSessions]);
 
   const deleteSession = useCallback(async (sessionId: string) => {
     if (!user?.id) throw new Error('Not logged in');
@@ -215,7 +252,8 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       .eq('id', sessionId)
       .eq('host_id', user.id);
     if (error) throw error;
-  }, [user?.id]);
+    await fetchSessions();
+  }, [user?.id, fetchSessions]);
 
   const updateMyProfile = useCallback(async (updates: Partial<Omit<CurrentUser, 'id' | 'initials' | 'color' | 'avatarUrl'>>) => {
     if (!user?.id) throw new Error('Not logged in');
@@ -235,6 +273,7 @@ export default function SessionProvider({ children }: PropsWithChildren) {
       favorite_food: updates.favoriteFood,
       spotify_url: updates.spotifyUrl,
       anthem: updates.anthem ?? null,
+      preferred_maps: updates.preferredMaps ?? '',
     }, { onConflict: 'id' });
     if (error) throw error;
     // Refresh profile in parallel — sessions will auto-update via realtime

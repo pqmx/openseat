@@ -9,7 +9,33 @@ import {
   Keyboard,
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+import { showLocation } from 'react-native-map-link';
+import type { MapId } from 'react-native-map-link';
 import { supabase } from '../lib/supabase';
+import { useSessionContext } from '../hooks/use-session-context';
+
+async function invokeWithRetry(
+  fnName: string,
+  body: Record<string, unknown>,
+  retries = 2,
+): Promise<{ data: any; error: any }> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const { data, error } = await supabase.functions.invoke(fnName, { body });
+    if (!error) return { data, error: null };
+    // Only retry on network/fetch errors, not on application-level errors
+    if (attempt < retries && error.message?.includes('Failed to send')) {
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      continue;
+    }
+    return { data, error };
+  }
+  return { data: null, error: new Error('Max retries exceeded') };
+}
+
+const MAPS_APP: Record<string, MapId> = {
+  apple: 'apple-maps',
+  google: 'google-maps',
+};
 
 export type PlaceResult = {
   placeId: string;
@@ -37,6 +63,9 @@ export default function LocationSearchInput({
   onPlaceSelected,
   placeholder = 'e.g. Powell Library, Janss Steps...',
 }: Props) {
+  const { currentUser } = useSessionContext();
+  const preferred = currentUser?.preferredMaps;
+
   const [predictions, setPredictions] = useState<PlaceResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -62,8 +91,9 @@ export default function LocationSearchInput({
 
     setIsSearching(true);
     try {
-      const { data, error } = await supabase.functions.invoke('places-autocomplete', {
-        body: { input, sessionToken: sessionTokenRef.current },
+      const { data, error } = await invokeWithRetry('places-autocomplete', {
+        input,
+        sessionToken: sessionTokenRef.current,
       });
 
       if (error) throw error;
@@ -118,8 +148,9 @@ export default function LocationSearchInput({
 
     setIsFetchingDetails(true);
     try {
-      const { data, error } = await supabase.functions.invoke('places-details', {
-        body: { placeId: prediction.placeId, sessionToken: sessionTokenRef.current },
+      const { data, error } = await invokeWithRetry('places-details', {
+        placeId: prediction.placeId,
+        sessionToken: sessionTokenRef.current,
       });
 
       if (error) throw error;
@@ -233,9 +264,29 @@ export default function LocationSearchInput({
               <Text style={styles.mapAddress} numberOfLines={2}>{selectedPlace.address}</Text>
             </View>
             <TouchableOpacity onPress={handleClearPlace} style={styles.clearBtn} activeOpacity={0.7}>
-              <Text style={styles.clearText}>change</Text>
+              <Text style={styles.clearText}>clear</Text>
             </TouchableOpacity>
           </View>
+          <TouchableOpacity
+            style={styles.viewMapBtn}
+            activeOpacity={0.85}
+            onPress={() => {
+              showLocation({
+                latitude: selectedPlace.latitude,
+                longitude: selectedPlace.longitude,
+                title: selectedPlace.name,
+                ...(preferred && MAPS_APP[preferred]
+                  ? { app: MAPS_APP[preferred] }
+                  : {
+                      dialogTitle: 'Open in Maps',
+                      dialogMessage: 'Choose an app to view this location',
+                      cancelText: 'Cancel',
+                    }),
+              });
+            }}
+          >
+            <Text style={styles.viewMapText}>view on map</Text>
+          </TouchableOpacity>
         </View>
       )}
     </View>
@@ -359,5 +410,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#c0502b',
     fontWeight: '500',
+  },
+  viewMapBtn: {
+    backgroundColor: '#2C2C2A',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginHorizontal: 12,
+    marginBottom: 12,
+  },
+  viewMapText: {
+    color: '#FBFAF5',
+    fontSize: 13,
+    fontWeight: '500',
+    letterSpacing: 0.3,
   },
 });

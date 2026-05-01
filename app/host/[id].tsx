@@ -5,12 +5,13 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { Marker } from 'react-native-maps';
 import { router, useLocalSearchParams } from 'expo-router';
 import AvatarCircle from '../../components/AvatarCircle';
 import PulsingDot from '../../components/PulsingDot';
+import DirectionsButton from '../../components/DirectionsButton';
 import { useSessionContext } from '../../hooks/use-session-context';
 
 export default function HostView() {
@@ -23,14 +24,9 @@ export default function HostView() {
   const spotsLeft = session.spotsTotal - session.spotsTaken;
   const fillPct = (session.spotsTaken / session.spotsTotal) * 100;
 
-  function handleCancel() {
-    Alert.alert('Cancel session?', 'Everyone who joined will be notified.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Cancel session', style: 'destructive', onPress: async () => {
-        try { await deleteSession(session.id); } catch {}
-        router.replace('/(tabs)');
-      }},
-    ]);
+  async function handleCancel() {
+    try { await deleteSession(session.id); } catch {}
+    router.replace('/(tabs)');
   }
 
   return (
@@ -51,6 +47,45 @@ export default function HostView() {
 
         <Text style={styles.tag}>{session.tag}</Text>
         <Text style={styles.intent}>{session.intent}</Text>
+
+        {session.latitude !== 0 && session.longitude !== 0 && (
+          <View style={styles.mapCard}>
+            <MapView
+              style={styles.map}
+              region={{
+                latitude: session.latitude,
+                longitude: session.longitude,
+                latitudeDelta: 0.005,
+                longitudeDelta: 0.005,
+              }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              pointerEvents="none"
+            >
+              <Marker
+                coordinate={{ latitude: session.latitude, longitude: session.longitude }}
+                title={session.location}
+              />
+            </MapView>
+            <View style={styles.mapInfo}>
+              <View style={styles.mapTextCol}>
+                <Text style={styles.mapName} numberOfLines={1}>{session.location}</Text>
+                {session.locationAddress ? (
+                  <Text style={styles.mapAddress} numberOfLines={2}>{session.locationAddress}</Text>
+                ) : null}
+              </View>
+            </View>
+            <View style={styles.mapActions}>
+              <DirectionsButton
+                latitude={session.latitude}
+                longitude={session.longitude}
+                title={session.location}
+              />
+            </View>
+          </View>
+        )}
 
         <View style={styles.grid}>
           <View style={styles.gridCell}>
@@ -124,6 +159,13 @@ const styles = StyleSheet.create({
   liveText: { fontSize: 12, color: '#c0502b', fontWeight: '500', letterSpacing: 0.4 },
   tag: { fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: '#c0502b', fontWeight: '500', marginBottom: 6 },
   intent: { fontFamily: 'PlayfairDisplay_400Regular', fontSize: 22, lineHeight: 27, color: '#1A1916', letterSpacing: -0.4, marginBottom: 16 },
+  mapCard: { borderRadius: 12, overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.1)', backgroundColor: '#FFFFFF', marginBottom: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 },
+  map: { width: '100%', height: 150 },
+  mapInfo: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4 },
+  mapTextCol: { flex: 1 },
+  mapName: { fontSize: 14, fontWeight: '600', color: '#1A1916' },
+  mapAddress: { fontSize: 12, color: '#888780', marginTop: 2, lineHeight: 16 },
+  mapActions: { paddingHorizontal: 12, paddingBottom: 12 },
   grid: { flexDirection: 'row', backgroundColor: '#F1EFE8', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 4, marginBottom: 20 },
   gridCell: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   gridCellMid: { borderLeftWidth: 0.5, borderRightWidth: 0.5, borderColor: 'rgba(0,0,0,0.08)' },

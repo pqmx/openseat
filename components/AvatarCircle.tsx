@@ -1,5 +1,6 @@
-import React from 'react';
-import { View, Text, Image, StyleSheet, ViewStyle } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { AvatarColors } from '../constants/theme';
 import type { AvatarColor } from '../constants/data';
 
@@ -18,6 +19,14 @@ const BORDER_WIDTHS = { sm: 1.5, md: 2, lg: 2.5, xl: 2.5 };
 function AvatarCircle({ initials, color, size, imageUrl, style }: Props) {
   const { bg, text, ring } = AvatarColors[color];
   const dim = SIZES[size];
+  const bw = BORDER_WIDTHS[size];
+  const imgSize = dim - bw * 2;
+
+  const imgStyle = useMemo(() => ({
+    width: imgSize,
+    height: imgSize,
+    borderRadius: imgSize / 2,
+  }), [imgSize]);
 
   return (
     <View
@@ -29,7 +38,7 @@ function AvatarCircle({ initials, color, size, imageUrl, style }: Props) {
           borderRadius: dim / 2,
           backgroundColor: bg,
           borderColor: ring,
-          borderWidth: BORDER_WIDTHS[size],
+          borderWidth: bw,
         },
         style,
       ]}
@@ -37,8 +46,9 @@ function AvatarCircle({ initials, color, size, imageUrl, style }: Props) {
       {imageUrl ? (
         <Image
           source={{ uri: imageUrl }}
-          style={{ width: dim - BORDER_WIDTHS[size] * 2, height: dim - BORDER_WIDTHS[size] * 2, borderRadius: (dim - BORDER_WIDTHS[size] * 2) / 2 }}
-          resizeMode="cover"
+          style={imgStyle}
+          contentFit="cover"
+          cachePolicy="memory-disk"
         />
       ) : (
         <Text style={[styles.text, { color: text, fontSize: FONT_SIZES[size] }]}>

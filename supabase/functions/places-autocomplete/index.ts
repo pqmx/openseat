@@ -25,6 +25,10 @@ serve(async (req) => {
     const params = new URLSearchParams({
       input,
       key: GOOGLE_MAPS_API_KEY,
+      // Restrict results around UCLA / Westwood campus (~3 km radius)
+      location: '34.0689,-118.4452',
+      radius: '3000',
+      strictbounds: 'true',
     });
     if (sessionToken) params.set('sessiontoken', sessionToken);
 

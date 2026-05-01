@@ -49,6 +49,7 @@ export default function You() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [anthem, setAnthem] = useState<Anthem | undefined>(undefined);
+  const [preferredMaps, setPreferredMaps] = useState<'apple' | 'google'>('apple');
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export default function You() {
     setVibe(currentUser.vibe);
     setInterests(currentUser.interests);
     setAnthem(currentUser.anthem);
+    setPreferredMaps(currentUser.preferredMaps === 'google' ? 'google' : 'apple');
   }, [currentUser?.id]);
 
   // Request media library permission on mount (don't block picker launch)
@@ -112,6 +114,7 @@ export default function You() {
         orgs: currentUser?.orgs ?? [],
         spotifyUrl: anthem?.spotifyUrl ?? '',
         anthem,
+        preferredMaps,
       });
       router.back();
     } catch { Alert.alert('Error', 'Could not save profile. Try again.'); }
@@ -221,6 +224,22 @@ export default function You() {
         {/* Hometown */}
         <Text style={s.label}>hometown</Text>
         <View style={s.box}><TextInput style={s.input} value={hometown} onChangeText={setHometown} placeholder="where are you from?" placeholderTextColor="#ADABA4" /></View>
+
+        {/* Preferred maps */}
+        <Text style={s.label}>preferred maps</Text>
+        <View style={s.mapsRow}>
+          {([['apple', 'apple maps'], ['google', 'google maps']] as const).map(([id, label]) => (
+            <TouchableOpacity
+              key={id}
+              style={[s.mapsOpt, preferredMaps === id && s.mapsOptOn]}
+              onPress={() => setPreferredMaps(id)}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.mapsLabel, preferredMaps === id && s.mapsLabelOn]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
       </ScrollView>
 
       <AnthemLinkModal
@@ -264,6 +283,12 @@ const s = StyleSheet.create({
   addInput: { fontSize: 14, color: '#1A1916', minWidth: 90, maxWidth: 150, paddingVertical: 0 },
   addConfirm: { backgroundColor: '#c0502b', borderRadius: 14, width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   addConfirmText: { color: '#FFF', fontSize: 13, fontWeight: '600' },
+
+  mapsRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  mapsOpt: { flex: 1, alignItems: 'center', backgroundColor: '#FFF', borderRadius: 10, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.09)', paddingVertical: 13 },
+  mapsOptOn: { backgroundColor: '#E8F4EE', borderColor: '#1D9E75' },
+  mapsLabel: { fontSize: 13, color: '#444441', fontWeight: '500' },
+  mapsLabelOn: { color: '#1A1916' },
 
   vibeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   vibeOpt: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '47.5%', backgroundColor: '#FFF', borderRadius: 10, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.09)', paddingHorizontal: 14, paddingVertical: 13 },

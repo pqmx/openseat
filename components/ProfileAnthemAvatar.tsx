@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   Animated,
   Easing,
 } from 'react-native';
+import { Image } from 'expo-image';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useFocusEffect } from 'expo-router';
 import AvatarCircle from './AvatarCircle';

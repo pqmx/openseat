@@ -18,6 +18,7 @@ export type CurrentUser = {
   orgs: string[];
   spotifyUrl: string;
   anthem?: Anthem;
+  preferredMaps: 'apple' | 'google' | '';
 };
 
 export type CreateSessionInput = {

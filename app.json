@@ -32,9 +32,14 @@
         {
           "action": "VIEW",
           "data": [
-            { "scheme": "geo" }
+            {
+              "scheme": "geo"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -55,7 +60,8 @@
       "expo-audio",
       "expo-video",
       "expo-web-browser",
-      "react-native-map-link"
+      "react-native-map-link",
+      "@react-native-community/datetimepicker"
     ]
   }
 }

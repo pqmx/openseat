@@ -71,7 +71,7 @@ export default function Setup() {
           {/* Heading */}
           <View style={s.hero}>
             <Text style={s.title}>
-              {'before you\nsit down,'}
+              {"let's get started\nwith your profile."}
             </Text>
             <Text style={s.titleItalic}>tell us a bit about yourself.</Text>
             <Text style={s.sub}>this is how others see you at the table.</Text>

@@ -8,9 +8,9 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Image,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useAnthemPlayer } from '../hooks/use-anthem-player';
 import type { Anthem } from '../constants/data';
 
