@@ -96,6 +96,102 @@ function rowToSession(row: any): Session {
   };
 }
 
+// TODO: REMOVE — dummy data for screenshots
+const DEMO_MODE = true;
+
+const DUMMY_SESSIONS: Session[] = [
+  {
+    id: 'demo-1',
+    tag: 'lunch',
+    intent: "Trying that new ramen spot on Westwood - who's down?",
+    location: 'Tatsu Ramen',
+    locationAddress: '1041 Westwood Blvd, Los Angeles, CA',
+    latitude: 34.0590,
+    longitude: -118.4440,
+    time: 'today 12:30 pm',
+    spotsTotal: 4,
+    spotsTaken: 2,
+    avatars: [
+      { initials: 'JL', color: 'teal' },
+      { initials: 'MK', color: 'coral' },
+    ],
+    host: 'Jordan Lee',
+    hostInitials: 'JL',
+    hostColor: 'teal',
+    attendees: [
+      { initials: 'JL', color: 'teal', name: 'Jordan Lee', year: 'Senior', major: 'Economics', interests: ['foodie', 'hiking'] },
+      { initials: 'MK', color: 'coral', name: 'Maya Kim', year: 'Junior', major: 'Design', interests: ['photography', 'coffee'] },
+    ],
+  },
+  {
+    id: 'demo-2',
+    tag: 'coffee',
+    intent: 'Need a study break - anyone want to grab coffee?',
+    location: 'Kerckhoff Coffee House',
+    locationAddress: '308 Westwood Plaza, Los Angeles, CA',
+    latitude: 34.0700,
+    longitude: -118.4430,
+    time: 'today 3 pm',
+    spotsTotal: 3,
+    spotsTaken: 1,
+    avatars: [
+      { initials: 'AP', color: 'purple' },
+    ],
+    host: 'Alex Park',
+    hostInitials: 'AP',
+    hostColor: 'purple',
+    attendees: [
+      { initials: 'AP', color: 'purple', name: 'Alex Park', year: 'Sophomore', major: 'Computer Science', interests: ['gaming', 'music'] },
+    ],
+  },
+  {
+    id: 'demo-3',
+    tag: 'dinner',
+    intent: "Taco Tuesday at Pinches - let's go!",
+    location: 'Pinches Tacos',
+    locationAddress: '1099 Gayley Ave, Los Angeles, CA',
+    latitude: 34.0620,
+    longitude: -118.4470,
+    time: 'tmrw 6 pm',
+    spotsTotal: 5,
+    spotsTaken: 3,
+    avatars: [
+      { initials: 'SR', color: 'amber' },
+      { initials: 'DW', color: 'blue' },
+      { initials: 'NP', color: 'green' },
+    ],
+    host: 'Sofia Rodriguez',
+    hostInitials: 'SR',
+    hostColor: 'amber',
+    attendees: [
+      { initials: 'SR', color: 'amber', name: 'Sofia Rodriguez', year: 'Senior', major: 'Political Science', interests: ['debate', 'travel'] },
+      { initials: 'DW', color: 'blue', name: 'David Wang', year: 'Junior', major: 'Biology', interests: ['volleyball', 'cooking'] },
+      { initials: 'NP', color: 'green', name: 'Nina Patel', year: 'Freshman', major: 'Psychology', interests: ['yoga', 'art'] },
+    ],
+  },
+  {
+    id: 'demo-4',
+    tag: 'lunch',
+    intent: 'Pizza run between classes - quick bite at 800 Degrees',
+    location: '800 Degrees Pizza',
+    locationAddress: '10889 Lindbrook Dr, Los Angeles, CA',
+    latitude: 34.0615,
+    longitude: -118.4460,
+    time: 'tmrw 12 pm',
+    spotsTotal: 4,
+    spotsTaken: 1,
+    avatars: [
+      { initials: 'CJ', color: 'pink' },
+    ],
+    host: 'Chris Johnson',
+    hostInitials: 'CJ',
+    hostColor: 'pink',
+    attendees: [
+      { initials: 'CJ', color: 'pink', name: 'Chris Johnson', year: 'Junior', major: 'Film', interests: ['cinema', 'skateboarding'] },
+    ],
+  },
+];
+
 export default function SessionProvider({ children }: PropsWithChildren) {
   const { user, profile, refreshProfile } = useAuthContext();
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -131,6 +227,12 @@ export default function SessionProvider({ children }: PropsWithChildren) {
   }, [fetchSessions]);
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      setSessions(DUMMY_SESSIONS);
+      setIsLoading(false);
+      return;
+    }
+
     if (!user?.id) {
       setSessions([]);
       rawRowsRef.current = [];

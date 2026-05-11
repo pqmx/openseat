@@ -38,6 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="session/[id]" />
           <Stack.Screen name="host/[id]" />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="person/[id]" />
           <Stack.Screen name="create-details" />
         </Stack>
       </SessionProvider>

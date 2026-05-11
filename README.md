@@ -2,6 +2,16 @@
 
 A mobile app for creating and joining spontaneous hangout sessions with people nearby. Host a session at a location, set the vibe, and let others grab an open seat.
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/discover.png" width="250" alt="Discover sessions" />
+  &nbsp;&nbsp;
+  <img src="screenshots/session.png" width="250" alt="Session detail" />
+  &nbsp;&nbsp;
+  <img src="screenshots/profile.png" width="250" alt="User profile" />
+</p>
+
 ## Tech Stack
 
 - **Framework:** [Expo](https://expo.dev) (SDK 54) + React Native 0.81

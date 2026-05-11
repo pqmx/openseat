@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase';
 import { expo } from '../app.json';
 
@@ -26,12 +27,41 @@ function extractParamsFromUrl(url: string) {
   };
 }
 
+async function handleDeepLink(url: string) {
+  const params = extractParamsFromUrl(url);
+
+  if (params.code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(params.code);
+    if (error) Alert.alert('Sign in failed', 'Could not complete sign-in.');
+    return;
+  }
+
+  if (params.access_token && params.refresh_token) {
+    const { error } = await supabase.auth.setSession({
+      access_token: params.access_token,
+      refresh_token: params.refresh_token,
+    });
+    if (error) Alert.alert('Sign in failed', 'Could not complete sign-in.');
+  }
+}
+
 export default function Login() {
   const [isSigningIn, setIsSigningIn] = useState(false);
 
   useEffect(() => {
     WebBrowser.warmUpAsync();
-    return () => { WebBrowser.coolDownAsync(); };
+
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (url.includes('google-auth')) {
+        WebBrowser.dismissBrowser();
+        handleDeepLink(url).finally(() => setIsSigningIn(false));
+      }
+    });
+
+    return () => {
+      WebBrowser.coolDownAsync();
+      subscription.remove();
+    };
   }, []);
 
   async function handleSignIn() {
@@ -49,33 +79,16 @@ export default function Login() {
 
       if (!res.data.url) {
         Alert.alert('Sign in failed', 'Could not start Google sign-in. Try again.');
+        setIsSigningIn(false);
         return;
       }
 
-      const result = await WebBrowser.openAuthSessionAsync(
+      await WebBrowser.openAuthSessionAsync(
         res.data.url,
         `${expo.scheme}://google-auth`,
         { showInRecents: true }
       );
-
-      if (!result || result.type !== 'success') return;
-
-      const params = extractParamsFromUrl(result.url);
-
-      if (params.code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(params.code);
-        if (error) Alert.alert('Sign in failed', 'Could not complete sign-in.');
-        return;
-      }
-
-      if (params.access_token && params.refresh_token) {
-        const { error } = await supabase.auth.setSession({
-          access_token: params.access_token,
-          refresh_token: params.refresh_token,
-        });
-        if (error) Alert.alert('Sign in failed', 'Could not complete sign-in.');
-      }
-    } finally {
+    } catch {
       setIsSigningIn(false);
     }
   }
@@ -111,6 +124,7 @@ export default function Login() {
             {isSigningIn ? 'signing in...' : 'continue with Google'}
           </Text>
         </TouchableOpacity>
+
       </View>
     </SafeAreaView>
   );

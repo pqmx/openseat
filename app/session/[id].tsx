@@ -139,7 +139,12 @@ export default function SessionDetail() {
         </View>
 
         {session.attendees.map((person, i) => (
-          <View key={i} style={styles.personRow}>
+          <TouchableOpacity
+            key={i}
+            style={styles.personRow}
+            activeOpacity={0.7}
+            onPress={() => router.push(`/person/${person.name.toLowerCase().replace(/\s+/g, '-')}`)}
+          >
             <AvatarCircle initials={person.initials} color={person.color} size="md" />
             <View style={styles.personInfo}>
               <Text style={styles.personName}>{person.name}</Text>
@@ -148,7 +153,7 @@ export default function SessionDetail() {
                 {person.interests.map((tag) => <Text key={tag} style={styles.personTag}>{tag}</Text>)}
               </View>
             </View>
-          </View>
+          </TouchableOpacity>
         ))}
 
         {spotsLeft > 0 && (

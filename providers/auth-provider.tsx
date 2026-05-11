@@ -3,6 +3,18 @@ import { supabase } from '../lib/supabase';
 import { Session } from '@supabase/supabase-js';
 import { PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+// TODO: REMOVE — hardcoded dummy session for screenshots
+const DEMO_MODE = true;
+
+const DUMMY_PROFILE = {
+  id: 'demo-user-001',
+  name: 'Preston',
+  bio: 'UCLA student who loves trying new food spots 🍜',
+  avatar_url: null,
+  major: 'Computer Science',
+  year: 'Junior',
+};
+
 export default function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -23,6 +35,13 @@ export default function AuthProvider({ children }: PropsWithChildren) {
   }, [loadProfile]);
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      setProfile(DUMMY_PROFILE);
+      setSession({ user: { id: 'demo-user-001' } } as any);
+      setIsLoading(false);
+      return;
+    }
+
     const init = async () => {
       const { data: { session: s } } = await supabase.auth.getSession();
       setSession(s ?? null);
